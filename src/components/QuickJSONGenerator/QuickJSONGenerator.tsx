@@ -1,5 +1,3 @@
-// TODO: enums don't seem to work
-// and when trying to type out "enum" it auto completes to "email"
 import React, { useState, useEffect, useRef } from "react";
 import { Modal, ModalProps } from "../../utils";
 import "./QuickJSONGenerator.css";
@@ -25,9 +23,10 @@ interface DataTypes {
 
 interface Property {
 	key: string;
-	type: DataType | "object" | "array";
+	type: string;
 	count?: number;
 	items?: Property[];
+	itemType?: string;
 	properties?: Property[];
 }
 
@@ -98,25 +97,25 @@ const QuickJSONGenerator: React.FC = () => {
 	};
 
 	useEffect(() => {
-		console.log("Input changed, updating highlight and output");
 		updateHighlight();
 		updateOutput();
 	}, [input]);
 
 	const parseInput = (input: string): ParsedInput => {
 		const result: ParsedInput = { count: 1, properties: [] };
-		const arrayMatch = input.match(/\[(\d+)/);
+		const arrayMatch = input.match(/^\s*\[(\d+)/);
 		if (arrayMatch) result.count = parseInt(arrayMatch[1]);
 
 		function parseProperties(str: string): Property[] {
 			const props: Property[] = [];
-			const regex = /\.(\w+)(?:\[(\d+))?(?:\((\w+)\))?(\{)?/g;
+			const regex = /\.(\w+)(\[(\d*)\]?)?(?:\(([^)]*)\))?(\{)?/g;
 			let match;
 			let nestedStr = "";
 			let nestedCount = 0;
 			while ((match = regex.exec(str)) !== null) {
-				const [_, key, arrayCount, type, openBracket] = match;
-				console.log(_);
+				const [, key, arrayBracket, arrayCount, type, openBracket] =
+					match;
+				const count = arrayCount ? parseInt(arrayCount) : undefined;
 				if (openBracket) {
 					nestedCount = 1;
 					nestedStr = "";
@@ -127,11 +126,11 @@ const QuickJSONGenerator: React.FC = () => {
 						if (nestedCount > 0) nestedStr += str[i];
 						i++;
 					}
-					if (arrayCount) {
+					if (arrayBracket) {
 						props.push({
 							key,
 							type: "array",
-							count: parseInt(arrayCount),
+							count,
 							items: parseProperties(nestedStr),
 						});
 					} else {
@@ -142,8 +141,15 @@ const QuickJSONGenerator: React.FC = () => {
 						});
 					}
 					regex.lastIndex = i;
+				} else if (arrayBracket) {
+					props.push({
+						key,
+						type: "array",
+						count,
+						itemType: type?.trim() || "string",
+					});
 				} else {
-					props.push({ key, type: (type as DataType) || "string" });
+					props.push({ key, type: type?.trim() || "string" });
 				}
 			}
 			return props;
@@ -153,8 +159,10 @@ const QuickJSONGenerator: React.FC = () => {
 	};
 
 	const generateDummyData = (input: string): string => {
-		console.log("Generating dummy data for input:", input);
 		const parsedInput = parseInput(input);
+
+		const arrayLength = (count?: number) =>
+			count ?? Math.floor(Math.random() * 5) + 1;
 
 		function generateObject(
 			properties: Property[],
@@ -164,9 +172,13 @@ const QuickJSONGenerator: React.FC = () => {
 				if (prop.type === "object") {
 					obj[prop.key] = generateObject(prop.properties || []);
 				} else if (prop.type === "array") {
-					obj[prop.key] = Array(prop.count)
-						.fill(null)
-						.map(() => generateObject(prop.items || []));
+					obj[prop.key] = Array.from(
+						{ length: arrayLength(prop.count) },
+						() =>
+							prop.itemType
+								? generateRandomValue(prop.itemType)
+								: generateObject(prop.items || []),
+					);
 				} else {
 					obj[prop.key] = generateRandomValue(prop.type);
 				}
@@ -179,11 +191,20 @@ const QuickJSONGenerator: React.FC = () => {
 			result.push(generateObject(parsedInput.properties));
 		}
 
-		console.log("Generated dummy data:", result);
 		return JSON.stringify(result, null, 2);
 	};
 
 	const generateRandomValue = (type: string): unknown => {
+		if (type.startsWith("enum:")) {
+			const options = type
+				.slice(5)
+				.split(",")
+				.map((option) => option.trim())
+				.filter(Boolean);
+			if (options.length === 0) return "Invalid enum format";
+			return options[Math.floor(Math.random() * options.length)];
+		}
+
 		switch (type) {
 			case "string": {
 				const loremIpsum =
@@ -244,14 +265,6 @@ const QuickJSONGenerator: React.FC = () => {
 					.map(() => Math.floor(Math.random() * 256))
 					.join(".");
 			case "enum":
-				/*return enumValues[
-					Math.floor(Math.random() * enumValues.length)
-				];*/
-				//return "enum values"; // TODO: need to work on this
-				if (type.startsWith("enum:")) {
-					const options = type.slice(5).split(",");
-					return options[Math.floor(Math.random() * options.length)];
-				}
 				return "Invalid enum format";
 			default:
 				return `Unsupported type: ${type}`;
@@ -284,7 +297,11 @@ const QuickJSONGenerator: React.FC = () => {
 	};
 
 	const highlightInput = (input: string): string => {
-		return input.replace(
+		const escaped = input
+			.replace(/&/g, "&amp;")
+			.replace(/</g, "&lt;")
+			.replace(/>/g, "&gt;");
+		return escaped.replace(
 			/(\.\w+)|\b(\d+)\b|\[|\]|\{|\}|\(|\)|(\w+(?=\())/g,
 			(match, property, number, type) => {
 				if (property)
@@ -297,20 +314,25 @@ const QuickJSONGenerator: React.FC = () => {
 	};
 
 	const updateHighlight = (): void => {
-		console.log("Updating highlight");
 		const highlighted = highlightInput(input);
 		if (highlightRef.current) {
 			highlightRef.current.innerHTML = highlighted + "\n";
 		}
+		syncScroll();
+	};
+
+	const syncScroll = (): void => {
+		if (inputRef.current && highlightRef.current) {
+			highlightRef.current.scrollTop = inputRef.current.scrollTop;
+			highlightRef.current.scrollLeft = inputRef.current.scrollLeft;
+		}
 	};
 
 	const updateOutput = (): void => {
-		console.log("Updating output");
 		try {
 			const dummyData = generateDummyData(input);
 			const highlighted = syntaxHighlight(dummyData);
 			setOutput(highlighted);
-			console.log("Output updated:", highlighted);
 		} catch (error: unknown) {
 			if (error instanceof Error) {
 				setOutput("Error: " + error.message);
@@ -338,6 +360,16 @@ const QuickJSONGenerator: React.FC = () => {
 		) {
 			newValue = textBeforeCursor + ")" + textAfterCursor;
 			newCursorPosition = cursorPosition; // Keep cursor inside brackets
+		}
+		// Typing ")" over an auto-inserted ")" moves past it instead of doubling it
+		else if (
+			e.nativeEvent instanceof InputEvent &&
+			e.nativeEvent.inputType === "insertText" &&
+			e.nativeEvent.data === ")" &&
+			textAfterCursor.startsWith(")")
+		) {
+			newValue = textBeforeCursor + textAfterCursor.slice(1);
+			newCursorPosition = cursorPosition;
 		}
 		// Autocomplete data types and place cursor after closing bracket
 		else if (
@@ -415,6 +447,7 @@ const QuickJSONGenerator: React.FC = () => {
 							id="input"
 							value={input}
 							onChange={handleInputChange}
+							onScroll={syncScroll}
 							spellCheck={false}
 							placeholder="Enter syntax - example: [5{.id(guid).email(email).active(bool)"
 						/>
@@ -467,14 +500,14 @@ const QuickJSONGenerator: React.FC = () => {
 				</p>
 				<p>
 					5. Define arrays with square brackets and a number:
-					.myArray[3]
+					.tags[3](string) for values, or .items[3{"{ }"} for objects.
+					Leave the number out, .tags[](string), for a random length
 				</p>
 				<p>6. For enums, use the format: (enum:value1,value2,value3)</p>
 				<p>
-					7. Available data types: string, number, bool, date, time,
-					guid, email, url, phone, color, ip
+					7. Available data types: string, number, float, bool, date,
+					time, guid, email, url, phone, color, ip, enum
 				</p>
-				<p>8. Use the "Prettify" button to format your input</p>
 				<p>
 					Example:
 					[2.name(string).age(number).isActive(bool).tags[3](string).address

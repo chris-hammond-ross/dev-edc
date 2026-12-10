@@ -26,9 +26,16 @@
 	font-family: "IBM Plex Mono", monospace !important;
 	font-size: 0.938rem;
 	white-space: pre-wrap;
-	word-wrap: break-word;
+	overflow-wrap: break-word;
 	box-sizing: border-box;
-	line-height: normal;
+	line-height: 1.5;
+	tab-size: 4;
+	letter-spacing: normal;
+	border: none;
+	border-radius: 1rem;
+	overflow-y: auto;
+	overflow-x: hidden;
+	scrollbar-gutter: stable;
 }
 
 #input {
@@ -37,26 +44,14 @@
 	caret-color: var(--color-text-secondary);
 	resize: none;
 	z-index: 2;
-	border-radius: 1rem;
-	font-size: 0.938rem;
-	margin: 0;
-	flex: 1;
-	padding: 0.625rem;
-	line-height: normal;
 }
 
 #highlight {
 	background-color: var(--color-main-bg);
 	color: #ce9178;
-	overflow: auto;
+	overflow-y: hidden;
 	pointer-events: none;
 	z-index: 1;
-	border-radius: 1rem;
-	font-size: 0.938rem;
-	margin: 0;
-	flex: 1;
-	padding: 0.625rem;
-	line-height: 1.5;
 }
 
 #output {
