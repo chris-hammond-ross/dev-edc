@@ -178,19 +178,24 @@ body,
 }
 
 .nav-container {
-	width: 12.5rem;
+	width: calc(12.5rem + 2.4rem);
 	display: flex;
-	justify-content: space-between;
 	flex-direction: column;
 	background-color: var(--color-nav-bg);
-	padding: 1.2rem;
-	overflow-y: auto;
+	overflow: hidden;
 }
 
 .navigation {
 	display: flex;
 	flex-direction: column;
 	gap: 0.625rem;
+	padding: 1.2rem 1.2rem 0;
+}
+
+.nav-coffee {
+	flex-shrink: 0;
+	display: flex;
+	padding: 1rem 1.2rem 1.2rem;
 }
 
 .nav-button {

@@ -29,7 +29,7 @@ import {
 	SymbolCopier,
 	EmojiCopier,
 } from "./components";
-import { Modal } from "./utils";
+import { Modal, ScrollArea } from "./utils";
 import { NavigationConfig, ThemeConfig } from "./components/appComponents";
 import "./App.css";
 
@@ -64,21 +64,24 @@ const Navigation: React.FC<{ items: Array<{ to: string; label: string }> }> = ({
 
 	return (
 		<div className="nav-container">
-			<nav className="navigation">
-				{items.map((item) => (
-					<Link
-						key={item.to}
-						to={item.to}
-						className={`nav-button ${location.pathname === item.to ? "active" : ""}`}
-					>
-						{item.label}
-					</Link>
-				))}
-			</nav>
+			<ScrollArea>
+				<nav className="navigation">
+					{items.map((item) => (
+						<Link
+							key={item.to}
+							to={item.to}
+							className={`nav-button ${location.pathname === item.to ? "active" : ""}`}
+						>
+							{item.label}
+						</Link>
+					))}
+				</nav>
+			</ScrollArea>
 			<a
 				href="https://www.buymeacoffee.com/devedc"
 				target="_blank"
-				style={{ display: "flex", marginTop: "1rem" }}
+				rel="noopener noreferrer"
+				className="nav-coffee"
 			>
 				<img
 					src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png"

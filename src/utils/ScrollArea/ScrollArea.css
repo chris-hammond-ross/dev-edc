@@ -1,0 +1,33 @@
+.scroll-area {
+	position: relative;
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.scroll-area-viewport {
+	height: 100%;
+	overflow-y: auto;
+	scrollbar-width: none;
+}
+
+.scroll-area-viewport::-webkit-scrollbar {
+	display: none;
+}
+
+.scroll-area-thumb {
+	position: absolute;
+	top: 0;
+	right: 0.35rem;
+	width: 0.5rem;
+	border-radius: 1rem;
+	background-color: var(--color-content-tertiary-bg);
+	opacity: 0;
+	transition: opacity 0.3s;
+	touch-action: none;
+}
+
+.scroll-area:hover .scroll-area-thumb,
+.scroll-area-thumb.visible {
+	opacity: 1;
+}
